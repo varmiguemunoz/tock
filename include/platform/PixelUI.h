@@ -40,6 +40,10 @@ void PixelDrawTail(NSRect box, CGFloat centerX, BOOL pointsUp);
                          action:(SEL)action;
 @end
 
+@interface PixelSpeakerButton : PixelButton
+@property(nonatomic) BOOL muted;
+@end
+
 @interface PixelProgress : NSView
 @property(nonatomic) double value;
 @property(strong, nonatomic) NSColor *fillColor;

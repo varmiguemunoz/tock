@@ -211,6 +211,60 @@ void PixelDrawTail(NSRect box, CGFloat centerX, BOOL pointsUp) {
 
 @end
 
+#define PIXEL_COUNT(array) ((int)(sizeof(array) / sizeof((array)[0])))
+
+static const int SPEAKER_PIXELS[][2] = {
+    {0, 2}, {0, 3}, {0, 4}, {1, 2}, {1, 3}, {1, 4}, {2, 1}, {2, 2}, {2, 3},
+    {2, 4}, {2, 5}, {3, 0}, {3, 1}, {3, 2}, {3, 3}, {3, 4}, {3, 5}, {3, 6},
+};
+static const int WAVE_PIXELS[][2] = {
+    {5, 2}, {5, 3}, {5, 4}, {6, 1}, {7, 2}, {7, 3}, {7, 4}, {6, 5},
+};
+static const int MUTE_PIXELS[][2] = {
+    {5, 2}, {7, 2}, {6, 3}, {5, 4}, {7, 4},
+};
+
+static void FillPixels(const int pixels[][2], int count, NSPoint origin,
+                       NSColor *color) {
+  for (int i = 0; i < count; i++) {
+    NSRect pixel = NSMakeRect(origin.x + pixels[i][0] * PIXEL,
+                              origin.y + pixels[i][1] * PIXEL, PIXEL, PIXEL);
+    PixelFill(pixel, color);
+  }
+}
+
+@implementation PixelSpeakerButton
+
+- (void)setMuted:(BOOL)muted {
+  if (_muted == muted) {
+    return;
+  }
+  _muted = muted;
+  self.toolTip = muted ? @"Sound off" : @"Sound on";
+  self.needsDisplay = YES;
+}
+
+- (void)drawRect:(NSRect)dirtyRect {
+  NSPoint origin = NSMakePoint(round((NSWidth(self.bounds) - 9 * PIXEL) / 2),
+                               round((NSHeight(self.bounds) - 7 * PIXEL) / 2));
+  NSColor *color = [self iconColor];
+  FillPixels(SPEAKER_PIXELS, PIXEL_COUNT(SPEAKER_PIXELS), origin, color);
+  if (self.muted) {
+    FillPixels(MUTE_PIXELS, PIXEL_COUNT(MUTE_PIXELS), origin, color);
+  } else {
+    FillPixels(WAVE_PIXELS, PIXEL_COUNT(WAVE_PIXELS), origin, color);
+  }
+}
+
+- (NSColor *)iconColor {
+  if (self.hovered) {
+    return PixelColor(PixelToneYellow);
+  }
+  return PixelColor(self.muted ? PixelToneMuted : PixelToneCream);
+}
+
+@end
+
 @implementation PixelProgress
 
 - (BOOL)isFlipped {

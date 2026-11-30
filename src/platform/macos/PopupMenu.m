@@ -36,6 +36,7 @@ static NSString *const MinutesKey = @"sessionMinutes";
 @property(strong) PixelButton *primaryButton;
 @property(strong) PixelButton *resetButton;
 @property(strong) PixelButton *quitButton;
+@property(strong) PixelSpeakerButton *soundButton;
 @property(nonatomic) int selectedMinutes;
 @end
 
@@ -120,6 +121,23 @@ static NSString *const MinutesKey = @"sessionMinutes";
                 style:PixelButtonStyleGhost
                action:@selector(quitClicked:)
                 frame:NSMakeRect(PADDING + half + 8, y, half, 20)];
+  [self addSoundButton];
+}
+
+- (void)addSoundButton {
+  self.soundButton =
+      [PixelSpeakerButton buttonWithTitle:@""
+                                    style:PixelButtonStyleGhost
+                                   target:self
+                                   action:@selector(soundClicked:)];
+  self.soundButton.frame =
+      NSMakeRect(PANEL_WIDTH - PADDING - 22, PADDING - 2, 22, 20);
+  self.soundButton.toolTip = @"Sound on";
+  [self.body addSubview:self.soundButton];
+}
+
+- (void)showSoundEnabled:(BOOL)enabled {
+  self.soundButton.muted = !enabled;
 }
 
 - (NSTextField *)addLabelWithSize:(CGFloat)size frame:(NSRect)frame {
@@ -294,6 +312,12 @@ static NSString *const MinutesKey = @"sessionMinutes";
 - (void)quitClicked:(id)sender {
   if (self.onQuit) {
     self.onQuit();
+  }
+}
+
+- (void)soundClicked:(id)sender {
+  if (self.onToggleSound) {
+    self.onToggleSound();
   }
 }
 

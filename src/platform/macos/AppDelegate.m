@@ -11,7 +11,9 @@
 
 static NSString *const PositionXKey = @"petX";
 static NSString *const PositionYKey = @"petY";
+static NSString *const SoundEnabledKey = @"soundEnabled";
 static const CGFloat SCREEN_MARGIN = 40;
+static const float SOUND_VOLUME = 0.35;
 
 @interface AppDelegate ()
 @property(strong) PetWindow *petWindow;
@@ -21,6 +23,10 @@ static const CGFloat SCREEN_MARGIN = 40;
 @property(nonatomic) PetVisual visual;
 @property(nonatomic) BOOL dragging;
 @property(nonatomic) double lastInteraction;
+@property(strong) NSSound *startSound;
+@property(strong) NSSound *finishSound;
+@property(strong) NSSound *pauseSound;
+@property(strong) NSSound *resumeSound;
 @end
 
 @implementation AppDelegate {
@@ -34,6 +40,7 @@ static const CGFloat SCREEN_MARGIN = 40;
   sprite_init(&_sheet, PET_FRAME_W, PET_FRAME_H, PET_COLUMNS, PET_ROWS);
   self.visual = VISUAL_COUNT;
   [self touch];
+  [self setUpSounds];
   [self setUpPetWindow];
   [self setUpPopup];
   [self watchOutsideClicks];
@@ -73,6 +80,43 @@ static const CGFloat SCREEN_MARGIN = 40;
   self.popup.onQuit = ^{
     [NSApp terminate:nil];
   };
+  self.popup.onToggleSound = ^{
+    [weakSelf toggleSound];
+  };
+  [self.popup showSoundEnabled:[self soundEnabled]];
+}
+
+- (void)setUpSounds {
+  [NSUserDefaults.standardUserDefaults registerDefaults:@{SoundEnabledKey : @YES}];
+  self.startSound = [self loadSound:@"start"];
+  self.finishSound = [self loadSound:@"finish"];
+  self.pauseSound = [self loadSound:@"pause"];
+  self.resumeSound = [self loadSound:@"resume"];
+}
+
+- (NSSound *)loadSound:(NSString *)name {
+  NSSound *sound = [NSSound soundNamed:name];
+  sound.volume = SOUND_VOLUME;
+  return sound;
+}
+
+- (BOOL)soundEnabled {
+  return [NSUserDefaults.standardUserDefaults boolForKey:SoundEnabledKey];
+}
+
+- (void)toggleSound {
+  BOOL enabled = ![self soundEnabled];
+  [NSUserDefaults.standardUserDefaults setBool:enabled forKey:SoundEnabledKey];
+  [self.popup showSoundEnabled:enabled];
+  [self touch];
+}
+
+- (void)playSound:(NSSound *)sound {
+  if (![self soundEnabled]) {
+    return;
+  }
+  [sound stop];
+  [sound play];
 }
 
 - (void)watchOutsideClicks {
@@ -116,8 +160,10 @@ static const CGFloat SCREEN_MARGIN = 40;
   [self touch];
   if (pet_can_start(&_core)) {
     pet_start_session(&_core, minutes * 60);
+    [self playSound:self.startSound];
   } else {
     pet_toggle_pause(&_core);
+    [self playSound:_core.is_paused ? self.pauseSound : self.resumeSound];
   }
   [self refresh];
 }
@@ -130,7 +176,9 @@ static const CGFloat SCREEN_MARGIN = 40;
 
 - (void)refresh {
   double now = monotonic_now();
-  pet_tick(&_core);
+  if (pet_tick(&_core) && _core.state == STATE_CELEBRATE) {
+    [self playSound:self.finishSound];
+  }
   [self syncVisual:now];
   if (anim_tick(&_anim, now)) {
     [self.petWindow.petView showFrame:anim_frame(&_anim)];

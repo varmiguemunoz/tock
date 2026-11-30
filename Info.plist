@@ -10,6 +10,12 @@
     <string>1.1</string>
     <key>CFBundleShortVersionString</key>
     <string>1.1</string>
+    <key>CFBundleDisplayName</key>
+    <string>Tock</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
+    <key>LSApplicationCategoryType</key>
+    <string>public.app-category.productivity</string>
     <key>CFBundleExecutable</key>
     <string>tock</string>
     <key>CFBundlePackageType</key>
